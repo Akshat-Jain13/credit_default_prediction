@@ -1,4 +1,4 @@
-# Local data and generated model artifacts
+# Input datasets and generated CSVs are local only.
 data/raw/*
 data/processed/*
 !data/raw/.gitkeep
