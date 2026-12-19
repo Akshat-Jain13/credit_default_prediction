@@ -1,0 +1,13 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+data/raw
+data/processed
+artifacts/mlruns
+artifacts/*.png
+artifacts/*.csv
+artifacts/*.json
+artifacts/shap_explainer.pkl

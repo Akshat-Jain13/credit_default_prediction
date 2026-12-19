@@ -15,6 +15,9 @@ import shap
 from src.features import numeric_model_features
 
 REASON_TEXT = {
+    "loan_amnt": "Large requested loan amount",
+    "funded_amnt": "Large loan principal",
+    "installment": "High monthly payment amount",
     "dti": "High debt-to-income ratio",
     "loan_to_income": "Loan amount is high relative to income",
     "installment_to_income": "Monthly installment is high relative to income",
@@ -29,8 +32,12 @@ REASON_TEXT = {
     "emp_length": "Limited employment history",
     "annual_inc": "Lower annual income",
     "open_acc": "Limited number of open credit accounts",
+    "total_acc": "Limited depth of credit history",
     "funded_to_requested": "Requested loan amount is not fully funded",
+    "pub_rec": "Public records in the credit file",
+    "pub_rec_bankruptcies": "Bankruptcy records in the credit file",
 }
+_EXPLAINER_CACHE: dict[int, object] = {}
 
 
 def _model_matrix(bundle: dict, frame: pd.DataFrame) -> pd.DataFrame:
@@ -48,13 +55,21 @@ def _positive_shap_values(explainer, matrix: pd.DataFrame) -> np.ndarray:
     return values
 
 
+def _get_explainer(bundle: dict):
+    model = bundle["lightgbm_model"]
+    key = id(model)
+    if key not in _EXPLAINER_CACHE:
+        _EXPLAINER_CACHE[key] = shap.TreeExplainer(model)
+    return _EXPLAINER_CACHE[key]
+
+
 def explain_global(bundle: dict, frame: pd.DataFrame, artifact_dir: str | Path = "artifacts",
                    max_rows: int = 2_000, seed: int = 42):
     """Save a SHAP beeswarm plot using a bounded, reproducible sample."""
     output = Path(artifact_dir); output.mkdir(parents=True, exist_ok=True)
     sample = frame.sample(min(len(frame), max_rows), random_state=seed) if len(frame) > max_rows else frame
     matrix = _model_matrix(bundle, sample)
-    explainer = shap.TreeExplainer(bundle["lightgbm_model"])
+    explainer = _get_explainer(bundle)
     values = _positive_shap_values(explainer, matrix)
     with (output / "shap_explainer.pkl").open("wb") as file:
         pickle.dump(explainer, file, protocol=pickle.HIGHEST_PROTOCOL)
@@ -70,7 +85,7 @@ def top_risk_factors(bundle: dict, frame: pd.DataFrame, top_n: int = 3,
     if top_n < 1:
         raise ValueError("top_n must be at least one")
     matrix = _model_matrix(bundle, frame)
-    explainer = explainer or shap.TreeExplainer(bundle["lightgbm_model"])
+    explainer = explainer or _get_explainer(bundle)
     values = _positive_shap_values(explainer, matrix)
     names = list(matrix.columns)
     outputs: list[list[str]] = []
