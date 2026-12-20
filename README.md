@@ -119,8 +119,8 @@ In another terminal, verify the container with `curl.exe http://127.0.0.1:8000/h
 
 ## MLflow
 
-Training records parameters, validation metrics, and model artifacts in a local MLflow file store under `artifacts/mlruns/`. To view runs after training, use:
+Training records parameters, validation metrics, and model artifacts in a local SQLite MLflow store at `artifacts/mlflow.db`. To view runs after training, use:
 
 ```powershell
-mlflow ui --backend-store-uri artifacts/mlruns
+mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db
 ```

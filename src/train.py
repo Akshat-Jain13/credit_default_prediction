@@ -107,7 +107,10 @@ def train_models(splits: dict[str, pd.DataFrame], artifact_dir: str | Path = "ar
         "monotone_constraints": bundle["monotone_constraints"],
     }, indent=2, default=str), encoding="utf-8")
 
-    uri = tracking_uri or (output.resolve().as_uri() + "/mlruns")
+    # MLflow 3.x rejects the legacy filesystem tracking store by default.
+    # SQLite remains local and creates the database when the first run starts.
+    default_db = (output / "mlflow.db").resolve().as_posix()
+    uri = tracking_uri or f"sqlite:///{default_db}"
     mlflow.set_tracking_uri(uri)
     mlflow.set_experiment("credit-default-scorecard")
     with mlflow.start_run(run_name="scorecard-and-lightgbm"):
